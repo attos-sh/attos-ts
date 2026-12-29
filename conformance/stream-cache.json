@@ -1,0 +1,783 @@
+{
+  "version": 1,
+  "quanta_cases": {
+    "valid": [
+      ["0", "0"],
+      ["-0", "0"],
+      ["10", "10000000000"],
+      ["10.000000000", "10000000000"],
+      ["0.000000001", "1"],
+      ["-1.25", "-1250000000"],
+      ["9007199254740993.123456789", "9007199254740993123456789"]
+    ],
+    "invalid": [
+      "",
+      " 10",
+      "10 ",
+      "+1",
+      ".5",
+      "5.",
+      "1e3",
+      "1E-2",
+      "0.0000000001",
+      "abc",
+      "--1"
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "eligible_local_check_and_nanounit_precision",
+      "max_customers": 16,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 10, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c1"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 10,
+              "customer_idx": 100,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 10,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10000000000000000",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "9007199254740993.000000001"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "9007199254740993.000000001" },
+          "expect": { "hit": true, "allowed": true, "remaining": "9007199254740993.000000001", "event_seq": 10 }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "9007199254740993.000000002" },
+          "expect": { "hit": true, "allowed": false, "remaining": "9007199254740993.000000001", "event_seq": 10 }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "0" },
+          "expect": { "hit": true, "allowed": true, "remaining": "9007199254740993.000000001", "event_seq": 10 }
+        }
+      ]
+    },
+    {
+      "name": "fail_closed_ineligible_missing_duplicate_and_entity_scopes",
+      "max_customers": 16,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 20, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c1", "c_dup", "c_ent"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 20,
+              "customer_idx": 101,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 20,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": false,
+                  "ineligible_reason": "catalog_ineligible",
+                  "granted": "100",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "100"
+                },
+                {
+                  "feature_idx": 2,
+                  "feature_id": "pooled_only",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "50",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "50"
+                },
+                {
+                  "feature_idx": 3,
+                  "feature_id": "seat_credits",
+                  "entity_idx": 500,
+                  "entity_id": "seat_1",
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10",
+                  "usage": "2",
+                  "held": "0",
+                  "remaining": "8"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 20,
+              "customer_idx": 102,
+              "id": "c_dup",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 20,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 3,
+                  "feature_id": "seat_credits",
+                  "entity_idx": 501,
+                  "entity_id": "seat_dup",
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "10"
+                },
+                {
+                  "feature_idx": 3,
+                  "feature_id": "seat_credits",
+                  "entity_idx": 502,
+                  "entity_id": "seat_dup",
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "5",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "seat_credits", "entity_id": "seat_1", "required": "8" },
+          "expect": { "hit": true, "allowed": true, "remaining": "8", "event_seq": 20 }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "boolean_or_ungranted", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "seat_credits", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "pooled_only", "entity_id": "seat_1", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "pooled_only", "entity_id": "", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c_dup", "feature_id": "seat_credits", "entity_id": "seat_dup", "required": "1" },
+          "expect": { "hit": false }
+        }
+      ]
+    },
+    {
+      "name": "fail_closed_request_flags_and_bad_required",
+      "max_customers": 16,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 30, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c1"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 30,
+              "customer_idx": 100,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 30,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "20",
+                  "usage": "5",
+                  "held": "0",
+                  "remaining": "15"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "5", "properties": {}, "overage_behavior": "cap_or_reject" },
+          "expect": { "hit": true, "allowed": true, "remaining": "15", "event_seq": 30 }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "5", "send_event": true },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "5", "properties": { "region": "us" } },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "5", "overage_behavior": "allow_plan_overage" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "idempotency_key": "k1",
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "5" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "5", "consistency": "strong" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "-1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "1e2" },
+          "expect": { "hit": false }
+        }
+      ]
+    },
+    {
+      "name": "valid_until_ms_expiry_boundary",
+      "max_customers": 16,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 40, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c_exp", "c_forever"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 40,
+              "customer_idx": 1,
+              "id": "c_exp",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 40,
+              "valid_until_ms": 5000,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 40,
+              "customer_idx": 2,
+              "id": "c_forever",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 40,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "check",
+          "now_ms": 4999,
+          "request": { "customer_id": "c_exp", "feature_id": "api_calls", "required": "1" },
+          "expect": { "hit": true, "allowed": true, "remaining": "10", "event_seq": 40 }
+        },
+        {
+          "op": "check",
+          "now_ms": 5000,
+          "request": { "customer_id": "c_exp", "feature_id": "api_calls", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 5001,
+          "request": { "customer_id": "c_exp", "feature_id": "api_calls", "required": "1" },
+          "expect": { "hit": false }
+        },
+        {
+          "op": "check",
+          "now_ms": 9999999999999,
+          "request": { "customer_id": "c_forever", "feature_id": "api_calls", "required": "1" },
+          "expect": { "hit": true, "allowed": true, "remaining": "10", "event_seq": 40 }
+        }
+      ]
+    },
+    {
+      "name": "read_your_own_writes_min_seq",
+      "max_customers": 16,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 10, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c1"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 10,
+              "customer_idx": 1,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 10,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "100",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "100"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "10" },
+          "expect": { "hit": true, "allowed": true, "remaining": "100", "event_seq": 10 }
+        },
+        { "op": "mutation", "customer_id": "c1", "event_seq": 12 },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "10" },
+          "expect": { "hit": false }
+        },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c1", "expect_hit": false },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 11,
+              "customer_idx": 1,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 11,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "100",
+                  "usage": "5",
+                  "held": "0",
+                  "remaining": "95"
+                }
+              ]
+            }
+          }
+        },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c1", "expect_hit": false },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 12,
+              "customer_idx": 1,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 12,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "100",
+                  "usage": "10",
+                  "held": "0",
+                  "remaining": "90"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "10" },
+          "expect": { "hit": true, "allowed": true, "remaining": "90", "event_seq": 12 }
+        },
+        {
+          "op": "check",
+          "now_ms": 1000,
+          "request": { "customer_id": "c1", "feature_id": "api_calls", "required": "10", "min_seq": 15 },
+          "expect": { "hit": false }
+        }
+      ]
+    },
+    {
+      "name": "lru_recency_refresh_and_eviction",
+      "max_customers": 2,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 10, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c1", "c2"], "expect_evicted": [] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 10,
+              "customer_idx": 1,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 10,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 10,
+              "customer_idx": 2,
+              "id": "c2",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 10,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": []
+            }
+          }
+        },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c1", "expect_hit": true },
+        { "op": "watch", "customer_ids": ["c3"], "expect_evicted": ["c2"] },
+        { "op": "expect_watched", "customer_ids": ["c1", "c3"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 11,
+              "customer_idx": 2,
+              "id": "c2",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 11,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": []
+            }
+          }
+        },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c2", "expect_hit": false },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c1", "expect_hit": true }
+      ]
+    },
+    {
+      "name": "invalidate_catalog_changed_and_recording_rollover",
+      "max_customers": 16,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 50, "max_watched_customers": 10000 } },
+        { "op": "watch", "customer_ids": ["c1", "c2"] },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 50,
+              "customer_idx": 1,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 50,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": []
+            }
+          }
+        },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 50,
+              "customer_idx": 2,
+              "id": "c2",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 50,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": []
+            }
+          }
+        },
+        { "op": "mutation", "customer_id": "c1", "event_seq": 52 },
+        { "op": "frame", "frame": { "type": "invalidate", "customer_id": "c1", "customer_idx": 1, "event_seq": 52, "reason": "dirty_scope" } },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c1", "expect_hit": false },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c2", "expect_hit": true },
+        { "op": "expect_watched", "customer_ids": ["c1", "c2"] },
+        { "op": "expect_min_seq", "customer_id": "c1", "min_seq": 52 },
+        { "op": "frame", "frame": { "type": "catalog_changed", "recording_id": 7, "event_seq": 53 } },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c2", "expect_hit": false },
+        { "op": "expect_min_seq", "customer_id": "c1", "min_seq": 52 },
+        { "op": "frame", "frame": { "type": "resync_required", "reason": "replica_reset", "recording_id": 7, "event_seq": 40 } },
+        { "op": "expect_min_seq", "customer_id": "c1", "min_seq": 0 },
+        { "op": "mutation", "customer_id": "c1", "event_seq": 80 },
+        { "op": "frame", "frame": { "type": "resync_required", "reason": "replica_reset", "recording_id": 8, "event_seq": 2 } },
+        { "op": "expect_min_seq", "customer_id": "c1", "min_seq": 0 },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 8,
+              "event_seq": 2,
+              "customer_idx": 1,
+              "id": "c1",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 2,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": [
+                {
+                  "feature_idx": 1,
+                  "feature_id": "api_calls",
+                  "entity_idx": 0,
+                  "entity_id": null,
+                  "local_check_eligible": true,
+                  "ineligible_reason": null,
+                  "granted": "10",
+                  "usage": "0",
+                  "held": "0",
+                  "remaining": "10"
+                }
+              ]
+            }
+          }
+        },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "c1", "expect_hit": true }
+      ]
+    },
+    {
+      "name": "disconnect_and_reconnect_resume_query",
+      "max_customers": 500,
+      "steps": [
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 42, "max_watched_customers": 10000 } },
+        { "op": "watch_range", "prefix": "cust_", "count": 300 },
+        { "op": "expect_subscribe_chunks", "sizes": [256, 44], "first": "cust_0", "last": "cust_299" },
+        { "op": "disconnect" },
+        { "op": "expect_reconnect_query", "query": "recording_id=7&last_event_seq=42" },
+        { "op": "frame", "frame": { "type": "hello", "protocol_version": 1, "org_idx": 1, "env": "live", "recording_id": 7, "event_seq": 42, "max_watched_customers": 10000 } },
+        { "op": "frame", "frame": { "type": "resync_required", "reason": "replica_unavailable", "recording_id": 7, "event_seq": 42 } },
+        { "op": "expect_reconnect_query", "query": "" },
+        { "op": "frame", "frame": { "type": "resync_required", "reason": "lagged", "recording_id": 7, "event_seq": 43 } },
+        { "op": "expect_reconnect_query", "query": "" },
+        { "op": "frame", "frame": { "type": "resync_required", "reason": "replica_recovered", "recording_id": 7, "event_seq": 45 } },
+        { "op": "expect_reconnect_query", "query": "recording_id=7&last_event_seq=45" },
+        {
+          "op": "frame",
+          "frame": {
+            "type": "snapshot",
+            "customer": {
+              "recording_id": 7,
+              "event_seq": 45,
+              "customer_idx": 1,
+              "id": "cust_0",
+              "fingerprint": null,
+              "stripe_customer_id": null,
+              "updated_event_seq": 45,
+              "valid_until_ms": null,
+              "subscriptions": [],
+              "entities": [],
+              "grants": [],
+              "balances": []
+            }
+          }
+        },
+        { "op": "get_cached", "now_ms": 1000, "customer_id": "cust_0", "expect_hit": true }
+      ]
+    }
+  ]
+}
