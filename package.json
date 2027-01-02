@@ -1,0 +1,57 @@
+{
+  "name": "@attos-sh/sdk",
+  "version": "0.4.0",
+  "description": "TypeScript/Node client SDK for Attos with OpenAPI-generated types and WebSocket stream cache",
+  "license": "Apache-2.0",
+  "homepage": "https://attos.sh",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/attos-sh/attos-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/attos-sh/attos-ts/issues"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ai": {
+      "types": "./dist/ai.d.ts",
+      "import": "./dist/ai.js"
+    },
+    "./embed": {
+      "types": "./dist/embed.d.ts",
+      "import": "./dist/embed.js"
+    },
+    "./compat": {
+      "types": "./dist/compat.d.ts",
+      "import": "./dist/compat.js"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../openapi/v1.yaml --default-non-nullable=false -o src/generated/openapi.d.ts",
+    "generate:check": "node -e \"import { execFileSync } from 'node:child_process'; import { readFileSync, mkdtempSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; const dir = mkdtempSync(join(tmpdir(), 'attos-oas-')); try { const out = join(dir, 'openapi.d.ts'); execFileSync('openapi-typescript', ['../../openapi/v1.yaml', '--default-non-nullable=false', '-o', out], { stdio: 'inherit' }); if (readFileSync(out, 'utf8') !== readFileSync('src/generated/openapi.d.ts', 'utf8')) { console.error('src/generated/openapi.d.ts is out of date; run scripts/generate-sdks.sh'); process.exit(1); } } finally { rmSync(dir, { recursive: true, force: true }); }\"",
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "openapi-typescript": "^7.6.1",
+    "typescript": "^5.8.2"
+  }
+}
